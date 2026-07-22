@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function DashboardPage() {
   return (
     <div>
@@ -5,11 +7,18 @@ export default function DashboardPage() {
         Dashboard
       </h1>
       <p className="mt-2 text-zinc-600 dark:text-zinc-400">
-        Relatórios de vendas e clientes chegam numa próxima etapa. Por
-        enquanto, use{" "}
-        <a href="/importar" className="underline">
+        Use{" "}
+        <Link href="/clientes" className="underline">
+          Clientes
+        </Link>{" "}
+        para cadastrar clientes e ver o histórico de compras,{" "}
+        <Link href="/relatorios" className="underline">
+          Relatórios
+        </Link>{" "}
+        para acompanhar vendas, ou{" "}
+        <Link href="/importar" className="underline">
           Importar CSV
-        </a>{" "}
+        </Link>{" "}
         para trazer os dados do TicTag.
       </p>
     </div>

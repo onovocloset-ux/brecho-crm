@@ -22,6 +22,12 @@ export default async function AdminLayout({
           <Link href="/dashboard" className="hover:underline">
             Dashboard
           </Link>
+          <Link href="/clientes" className="hover:underline">
+            Clientes
+          </Link>
+          <Link href="/relatorios" className="hover:underline">
+            Relatórios
+          </Link>
           <Link href="/importar" className="hover:underline">
             Importar CSV
           </Link>
