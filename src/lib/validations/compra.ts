@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseDateInput } from "@/lib/format";
 
 export const itemManualSchema = z.object({
   descricao: z.string().trim().min(1, "Item sem descrição."),
@@ -10,7 +11,17 @@ export const itemManualSchema = z.object({
 });
 
 export const novaCompraManualSchema = z.object({
-  data: z.coerce.date({ error: "Data inválida." }),
+  data: z
+    .string()
+    .min(1, "Data é obrigatória.")
+    .transform((v, ctx) => {
+      const date = parseDateInput(v);
+      if (Number.isNaN(date.getTime())) {
+        ctx.addIssue({ code: "custom", message: "Data inválida." });
+        return z.NEVER;
+      }
+      return date;
+    }),
   itens: z.array(itemManualSchema).min(1, "Adicione ao menos um item."),
 });
 

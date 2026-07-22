@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseDateInput } from "@/lib/format";
 
 export const clienteSchema = z.object({
   nome: z.string().trim().min(1, "Nome é obrigatório."),
@@ -17,7 +18,7 @@ export const clienteSchema = z.object({
   dataNascimento: z
     .string()
     .optional()
-    .transform((v) => (v && v.trim() ? new Date(v) : null)),
+    .transform((v) => (v && v.trim() ? parseDateInput(v.trim()) : null)),
 });
 
 export type ClienteInput = z.infer<typeof clienteSchema>;
