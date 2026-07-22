@@ -48,6 +48,7 @@ model Cliente {
 
   compras   Compra[]
   mensagens MensagemEnviada[]
+  resgates  ResgatePontos[]
 
   @@index([telefone])
   @@index([email])
@@ -86,6 +87,8 @@ model Compra {
 
   itens ItemCompra[]
 
+  pontosGanhos Int @default(0) // calculado uma vez quando a compra ganha clienteId
+
   // Chave de dedup: Postgres trata cada NULL como distinto num índice único,
   // então registros MANUAL nunca colidem entre si; só IMPORTADO_TICTAG
   // precisa de numeroPedido único.
@@ -105,6 +108,18 @@ model ItemCompra {
 
   @@index([compraId])
   @@map("itens_compra")
+}
+
+model ResgatePontos {
+  id         String   @id @default(cuid())
+  clienteId  String
+  cliente    Cliente  @relation(fields: [clienteId], references: [id])
+  pontos     Int
+  data       DateTime @default(now())
+  observacao String?
+
+  @@index([clienteId])
+  @@map("resgates_pontos")
 }
 
 model MensagemEnviada {

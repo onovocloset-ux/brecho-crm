@@ -4,7 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { formatCurrency } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
 import { NovaCompraForm } from "./_components/NovaCompraForm";
-import { criarCompraManual } from "./_components/actions";
+import { ResgatarPontosForm } from "./_components/ResgatarPontosForm";
+import { criarCompraManual, resgatarPontos } from "./_components/actions";
 
 interface ClienteDetalhePageProps {
   params: Promise<{ id: string }>;
@@ -25,6 +26,9 @@ export default async function ClienteDetalhePage({
     include: {
       compras: {
         include: { itens: true },
+        orderBy: { data: "desc" },
+      },
+      resgates: {
         orderBy: { data: "desc" },
       },
     },
@@ -116,6 +120,11 @@ export default async function ClienteDetalhePage({
                   <span className="font-medium text-zinc-900 dark:text-zinc-50">
                     {formatCurrency(compra.valorTotal)}
                   </span>
+                  {compra.pontosGanhos > 0 && (
+                    <span className="text-xs text-green-600 dark:text-green-400">
+                      +{compra.pontosGanhos} pontos
+                    </span>
+                  )}
                 </div>
                 <ul className="text-sm text-zinc-600 dark:text-zinc-400">
                   {compra.itens.map((item) => (
@@ -131,6 +140,37 @@ export default async function ClienteDetalhePage({
               </div>
             ))}
           </div>
+        )}
+      </div>
+
+      <div>
+        <h2 className="mb-3 text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+          Resgatar pontos
+        </h2>
+        <ResgatarPontosForm
+          action={resgatarPontos.bind(null, cliente.id)}
+          saldoAtual={cliente.pontosFidelidade}
+        />
+
+        <h3 className="mt-6 mb-2 text-sm font-semibold text-zinc-700 dark:text-zinc-300">
+          Histórico de resgates
+        </h3>
+        {cliente.resgates.length === 0 ? (
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Nenhum resgate registrado ainda.
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-1 text-sm text-zinc-600 dark:text-zinc-400">
+            {cliente.resgates.map((resgate) => (
+              <li key={resgate.id} className="flex justify-between">
+                <span>
+                  {resgate.data.toLocaleDateString("pt-BR")}
+                  {resgate.observacao ? ` — ${resgate.observacao}` : ""}
+                </span>
+                <span>-{resgate.pontos} pontos</span>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
 
