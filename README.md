@@ -23,10 +23,10 @@ As próximas fases (relatórios, fidelidade, mensagens, assistente WhatsApp) ain
 3. **Configurar variáveis de ambiente**
 
    ```bash
-   cp .env.example .env.local
+   cp .env.example .env
    ```
 
-   Preencha `.env.local` com:
+   Preencha `.env` com:
    - `DATABASE_URL` / `DIRECT_URL`: connection strings do Supabase (pooled e direta — veja comentários no `.env.example`)
    - `SESSION_SECRET`: string aleatória de 32+ caracteres. Gere com:
      ```bash
