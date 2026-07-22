@@ -1,0 +1,121 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // pooled (pgbouncer, porta 6543) — usado pela app
+  directUrl = env("DIRECT_URL") // direto (porta 5432) — usado só p/ migrations
+}
+
+enum OrigemCompra {
+  MANUAL
+  IMPORTADO_TICTAG
+}
+
+enum CanalMensagem {
+  WHATSAPP
+  EMAIL
+}
+
+enum StatusMensagem {
+  PENDENTE
+  ENVIADA
+  FALHA
+  LIDA
+}
+
+model Usuario {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  nome         String?
+  ativo        Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("usuarios")
+}
+
+model Cliente {
+  id               String    @id @default(cuid())
+  nome             String
+  telefone         String?
+  email            String?
+  dataNascimento   DateTime? @db.Date
+  dataCadastro     DateTime  @default(now())
+  pontosFidelidade Int       @default(0)
+
+  compras   Compra[]
+  mensagens MensagemEnviada[]
+
+  @@index([telefone])
+  @@index([email])
+  @@map("clientes")
+}
+
+// Um registro por importação — auditoria/depuração do reimport semanal do TicTag.
+model ImportacaoCsv {
+  id                String   @id @default(cuid())
+  nomeArquivo       String
+  dataImportacao    DateTime @default(now())
+  mapeamentoColunas Json
+  totalLinhas       Int
+  linhasCriadas     Int
+  linhasDuplicadas  Int
+  linhasComErro     Int
+  usuarioId         String?
+
+  compras Compra[]
+
+  @@map("importacoes_csv")
+}
+
+model Compra {
+  id           String         @id @default(cuid())
+  clienteId    String?
+  cliente      Cliente?       @relation(fields: [clienteId], references: [id])
+  data         DateTime
+  valorTotal   Decimal        @db.Decimal(10, 2)
+  origem       OrigemCompra
+  numeroPedido String? // número do TicTag; null para lançamentos manuais
+  importacaoId String?
+  importacao   ImportacaoCsv? @relation(fields: [importacaoId], references: [id])
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  itens ItemCompra[]
+
+  // Chave de dedup: Postgres trata cada NULL como distinto num índice único,
+  // então registros MANUAL nunca colidem entre si; só IMPORTADO_TICTAG
+  // precisa de numeroPedido único.
+  @@unique([origem, numeroPedido], name: "compra_origem_numeroPedido_key")
+  @@index([clienteId])
+  @@index([data])
+  @@map("compras")
+}
+
+model ItemCompra {
+  id        String  @id @default(cuid())
+  compraId  String
+  compra    Compra  @relation(fields: [compraId], references: [id], onDelete: Cascade)
+  descricao String
+  valor     Decimal @db.Decimal(10, 2)
+  categoria String?
+
+  @@index([compraId])
+  @@map("itens_compra")
+}
+
+model MensagemEnviada {
+  id        String         @id @default(cuid())
+  clienteId String
+  cliente   Cliente        @relation(fields: [clienteId], references: [id])
+  canal     CanalMensagem
+  conteudo  String
+  dataEnvio DateTime       @default(now())
+  status    StatusMensagem @default(PENDENTE)
+
+  @@index([clienteId])
+  @@map("mensagens_enviadas")
+}

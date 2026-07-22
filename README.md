@@ -1,36 +1,58 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CRM do Brechó
 
-## Getting Started
+CRM interno para gestão de clientes e vendas do brechó, com importação do TicTag (CSV/Excel). Next.js (App Router) + Prisma + Postgres (Supabase).
 
-First, run the development server:
+## Fase atual
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- Cadastro/modelo de dados (clientes, compras, itens, importações)
+- Login simples (usuário/senha) para proteger o painel
+- Importação de CSV/Excel do TicTag com mapeamento de colunas e deduplicação
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+As próximas fases (relatórios, fidelidade, mensagens, assistente WhatsApp) ainda não estão implementadas.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Setup local
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. **Instalar dependências**
 
-## Learn More
+   ```bash
+   npm install
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+2. **Criar o banco no Supabase** (se ainda não tiver um): [supabase.com](https://supabase.com) → New Project → espere provisionar → Project Settings → Database → Connection string.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+3. **Configurar variáveis de ambiente**
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   ```bash
+   cp .env.example .env.local
+   ```
 
-## Deploy on Vercel
+   Preencha `.env.local` com:
+   - `DATABASE_URL` / `DIRECT_URL`: connection strings do Supabase (pooled e direta — veja comentários no `.env.example`)
+   - `SESSION_SECRET`: string aleatória de 32+ caracteres. Gere com:
+     ```bash
+     node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+     ```
+   - `ADMIN_USERNAME` / `ADMIN_PASSWORD`: credenciais do usuário inicial do painel
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+4. **Rodar as migrations e criar o usuário admin**
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+   ```bash
+   npx prisma migrate dev --name init
+   npx prisma db seed
+   ```
+
+5. **Rodar o servidor**
+
+   ```bash
+   npm run dev
+   ```
+
+   Acesse [http://localhost:3000](http://localhost:3000), faça login com `ADMIN_USERNAME`/`ADMIN_PASSWORD`, e use **Importar CSV** para trazer os dados do TicTag.
+
+## Importação do TicTag
+
+O fluxo é: upload do arquivo → mapear as colunas do export para os campos do sistema → conferir o preview (quantos pedidos são novos vs. já importados) → confirmar. Pedidos já importados (identificados pelo número do pedido) são ignorados automaticamente, então o mesmo processo pode ser repetido a cada nova exportação (ex: semanalmente) sem duplicar dados.
+
+## Deploy
+
+Pensado para rodar na [Vercel](https://vercel.com), com o banco no Supabase. Configure as mesmas variáveis de ambiente do `.env.local` nas configurações do projeto na Vercel.
